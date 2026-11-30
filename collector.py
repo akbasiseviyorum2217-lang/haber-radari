@@ -1,0 +1,63 @@
+from urllib.parse import urlparse
+
+import feedparser
+import requests
+
+import metin_cek
+from db import add_if_new, kaynaklari_getir, kaynak_x_guncelle, tarih_iso
+from sources import HEADERS
+
+# Bu sunuculara doğrudan gidilir. Başka her adres (öğretmenlerin eklediği RSS adresleri dahil) sunucuyu
+# yerel ağa yönlendirmesin diye metin_cek içindeki güvenli indirme ile açılır.
+GUVENILIR_SUNUCULAR = {"news.google.com", "www.youtube.com", "youtube.com"}
+
+
+def _rss_adaylari(k):
+    if (urlparse(k["url"]).hostname or "") in GUVENILIR_SUNUCULAR:
+        r = requests.get(k["url"], headers=HEADERS, timeout=20)
+        r.raise_for_status()
+        icerik = r.content
+    else:
+        try:
+            icerik, _, _ = metin_cek.getir(k["url"])
+        except metin_cek.MetinHata as e:
+            raise RuntimeError(str(e))
+    feed = feedparser.parse(icerik)
+    adaylar = []
+    for e in feed.entries:
+        yayin = e.get("published", "") or e.get("updated", "")
+        adaylar.append({
+            "url": e.get("link", ""),
+            "title": e.get("title", "").strip(),
+            "source": k["name"],
+            "published": yayin,
+            "pub_date": tarih_iso(yayin),
+            "summary": e.get("summary", "") or "",
+            "konu": k.get("konu") or "",
+        })
+    return adaylar
+
+
+def collect(konu=None):
+    """Aktif kaynakları tarar (konu verilirse yalnızca o dersin kaynaklarını). (yeni_icerikler, kaynak_raporu) döner."""
+    yeni, rapor = [], []
+    for k in kaynaklari_getir(sadece_aktif=True, konu=konu):
+        satir = {"kaynak": k["name"], "taranan": 0, "yeni": 0, "hata": None}
+        try:
+            if k["kind"] == "x":
+                import x_kaynak
+                adaylar, son, extra = x_kaynak.cek(k)
+                for a in adaylar:
+                    a["konu"] = k.get("konu") or ""
+                kaynak_x_guncelle(k["id"], son, extra)
+            else:
+                adaylar = _rss_adaylari(k)
+            satir["taranan"] = len(adaylar)
+            for item in adaylar:
+                if item["url"] and add_if_new(item):
+                    yeni.append(item)
+                    satir["yeni"] += 1
+        except Exception as ex:
+            satir["hata"] = str(ex)[:160]
+        rapor.append(satir)
+    return yeni, rapor

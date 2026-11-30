@@ -1,0 +1,11 @@
+# Sırlar ve veriler asla depoya girmemeli (depo herkese açık olacak)
+.env
+.env.*
+.streamlit/secrets.toml
+*.db
+*.db-journal
+veri/
+venv/
+__pycache__/
+*.pyc
+*.zip

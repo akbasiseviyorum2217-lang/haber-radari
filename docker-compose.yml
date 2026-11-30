@@ -1,0 +1,26 @@
+# Sunucuda: docker compose up -d --build
+services:
+  panel:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment: [HABER_DB=/veri/haberler.db]
+    volumes: ["./veri:/veri"]
+    expose: ["8501"]
+  tarayici:                     # panel kapalı olsa da otomatik tarama/bildirim bunun sayesinde çalışır
+    build: .
+    restart: unless-stopped
+    command: ["python", "worker.py"]
+    env_file: .env
+    environment: [HABER_DB=/veri/haberler.db]
+    volumes: ["./veri:/veri"]
+  https:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      ALAN_ADI: ${ALAN_ADI}
+    volumes: ["./deploy/Caddyfile:/etc/caddy/Caddyfile:ro", "caddy_veri:/data"]
+    depends_on: [panel]
+volumes:
+  caddy_veri:

@@ -1,0 +1,4 @@
+{$ALAN_ADI} {
+	encode gzip
+	reverse_proxy panel:8501
+}

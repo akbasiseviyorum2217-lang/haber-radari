@@ -1,0 +1,11 @@
+streamlit
+pandas
+feedparser
+requests
+python-dotenv
+google-genai
+schedule
+beautifulsoup4
+trafilatura
+pypdf
+psycopg[binary,pool]
