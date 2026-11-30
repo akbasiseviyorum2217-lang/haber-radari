@@ -286,6 +286,29 @@ def add_if_new(item):
         return cur.rowcount == 1
 
 
+def add_many_if_new(items):
+    """Birçok haberi tek sorguda ekler; yeni eklenenlerin url listesini döner (gidiş-geliş sayısını azaltır)."""
+    gorulen, temiz = set(), []
+    for it in items:
+        u = it.get("url")
+        if u and u not in gorulen:
+            gorulen.add(u)
+            temiz.append(it)
+    eklenen = set()
+    for i in range(0, len(temiz), 100):
+        parca = temiz[i:i + 100]
+        degerler, params = [], []
+        for it in parca:
+            degerler.append("(?, ?, ?, ?, ?, ?, ?)")
+            params += [it["url"], it["title"], it["source"], it["published"], it["summary"],
+                       it.get("pub_date"), it.get("konu") or VARSAYILAN_KONU]
+        sql = ("INSERT INTO items (url, title, source, published, summary, pub_date, konu) VALUES "
+               + ", ".join(degerler) + " ON CONFLICT DO NOTHING RETURNING url")
+        with get_conn() as conn:
+            eklenen.update(r[0] for r in conn.execute(sql, params).fetchall())
+    return eklenen
+
+
 def durum_guncelle(id_, durum):
     with get_conn() as conn:
         conn.execute("UPDATE items SET status=? WHERE id=?", (durum, int(id_)))

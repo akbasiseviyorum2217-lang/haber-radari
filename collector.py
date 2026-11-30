@@ -4,7 +4,7 @@ import feedparser
 import requests
 
 import metin_cek
-from db import add_if_new, kaynaklari_getir, kaynak_x_guncelle, tarih_iso
+from db import add_many_if_new, kaynaklari_getir, kaynak_x_guncelle, tarih_iso
 from sources import HEADERS
 
 # Bu sunuculara doğrudan gidilir. Başka her adres (öğretmenlerin eklediği RSS adresleri dahil) sunucuyu
@@ -53,8 +53,11 @@ def collect(konu=None):
             else:
                 adaylar = _rss_adaylari(k)
             satir["taranan"] = len(adaylar)
+            eklenen = add_many_if_new(adaylar)
+            gorulen = set()
             for item in adaylar:
-                if item["url"] and add_if_new(item):
+                if item["url"] in eklenen and item["url"] not in gorulen:
+                    gorulen.add(item["url"])
                     yeni.append(item)
                     satir["yeni"] += 1
         except Exception as ex:
