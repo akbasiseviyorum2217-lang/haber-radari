@@ -1236,44 +1236,70 @@ def sekme_profil():
         b.button("Engeli kaldır", key=f"ek{ad}", on_click=db.engel_kaldir, args=(UID, ad), width="stretch")
 
     st.divider()
-    st.markdown("#### 🔔 Telegram bildirimi")
-    if not notifier.bot_hazir():
-        st.info("Telegram bildirimi henüz kurulmadı. Yönetici bot anahtarını tanımlayınca burada açılır.")
+    st.markdown("#### 🔔 Bildirimler")
+    _tg_var, _ep_var = notifier.bot_hazir(), notifier.eposta_hazir()
+    if not (_tg_var or _ep_var):
+        st.info("Bildirimler henüz kurulmadı. Yönetici Telegram botunu ya da Gmail gönderici hesabını tanımlayınca burada açılır.")
     else:
-        _bot = _telegram_bot_adi()
-        with st.expander("Nasıl kurulur? (2 dakika)"):
-            st.markdown(
-                "1. Telegram'ı telefonunuza kurun ve hesap açın.\n"
-                + (f"2. [@{_bot}](https://t.me/{_bot}) botunu açıp **Başlat**'a basın.\n" if _bot
-                   else "2. Yöneticinizden botun adını isteyip açın ve **Başlat**'a basın.\n")
-                + "3. Telegram'da **@userinfobot**'u açıp **Başlat**'a basın. Size bir sayı (Id) verir.\n"
-                "4. O sayıyı aşağıdaki kutuya yazıp **Kaydet**'e basın, sonra **Test mesajı gönder**'e basın.\n\n"
-                "Bildirimler yalnızca sizin derslerinizdeki önemli haberler için, sizin telefonunuza gelir. "
-                "Başkaları bu numarayı görmez.")
+        st.caption("Derslerinizdeki önemli haberler, tarama sırasında telefonunuza ya da e-posta kutunuza gelir. "
+                   "Uygulamada oturum açık olmanız gerekmez.")
+        if _tg_var:
+            _bot = _telegram_bot_adi()
+            with st.expander("Telegram nasıl kurulur? (2 dakika)"):
+                st.markdown(
+                    "1. Telegram'ı telefonunuza kurun ve hesap açın.\n"
+                    + (f"2. [@{_bot}](https://t.me/{_bot}) botunu açıp **Başlat**'a basın.\n" if _bot
+                       else "2. Yöneticinizden botun adını isteyip açın ve **Başlat**'a basın.\n")
+                    + "3. Telegram'da **@userinfobot**'u açıp **Başlat**'a basın. Size bir sayı (Id) verir.\n"
+                    "4. O sayıyı aşağıdaki kutuya yazıp **Kaydet**'e basın, sonra **Test mesajı gönder**'e basın.")
         _chat0 = db.kullanici_ayar_oku(UID, "tg_chat") or ""
-        _acik0 = db.kullanici_ayar_oku(UID, "tg_acik") == "1"
-        with st.form("tg_profil"):
-            _chat = st.text_input("Telegram sohbet numaranız (Id)", value=_chat0, placeholder="örn. 123456789")
-            _acik = st.checkbox("Derslerimdeki önemli haberleri Telegram'a gönder", value=_acik0)
+        _tg_acik0 = db.kullanici_ayar_oku(UID, "tg_acik") == "1"
+        _ep0 = db.kullanici_ayar_oku(UID, "ep_adres") or ""
+        _ep_acik0 = db.kullanici_ayar_oku(UID, "ep_acik") == "1"
+        with st.form("bildirim_profil"):
+            _chat, _tg_acik, _ep, _ep_acik = _chat0, _tg_acik0, _ep0, _ep_acik0
+            if _tg_var:
+                _chat = st.text_input("Telegram sohbet numaranız (Id)", value=_chat0, placeholder="örn. 123456789")
+                _tg_acik = st.checkbox("Telegram'a gönder", value=_tg_acik0)
+            if _ep_var:
+                _ep = st.text_input("E-posta adresiniz", value=_ep0, placeholder="ornek@gmail.com")
+                _ep_acik = st.checkbox("E-postaya gönder (her taramada tek özet e-posta)", value=_ep_acik0)
             _min = st.slider("Bildirim için minimum puan", 5, 10, int(db.kullanici_ayar_oku(UID, "tg_min") or 8))
             _kaydet = st.form_submit_button("Kaydet")
         if _kaydet:
-            _chat = _chat.strip()
-            if (_acik or _chat) and not notifier.chat_gecerli_mi(_chat):
+            _chat, _ep = _chat.strip(), _ep.strip()
+            if _tg_var and (_tg_acik or _chat) and not notifier.chat_gecerli_mi(_chat):
                 st.error("Telegram sohbet numarası yalnızca rakamlardan oluşmalı (örn. 123456789). "
                          "Numarayı @userinfobot'tan alın.")
+            elif _ep_var and (_ep_acik or _ep) and not notifier.eposta_gecerli_mi(_ep):
+                st.error("E-posta adresi geçerli görünmüyor (örn. ornek@gmail.com).")
             else:
-                db.kullanici_ayar_yaz(UID, "tg_chat", _chat)
                 db.kullanici_ayar_yaz(UID, "tg_min", _min)
-                if _acik and not _acik0:
+                if _tg_var:
+                    db.kullanici_ayar_yaz(UID, "tg_chat", _chat)
+                if _ep_var:
+                    db.kullanici_ayar_yaz(UID, "ep_adres", _ep)
+                if (_tg_acik and not _tg_acik0) or (_ep_acik and not _ep_acik0):
                     db.kullanici_haberlerini_bildirildi_say(UID)   # eski haberler için mesaj yağmasın
-                db.kullanici_ayar_yaz(UID, "tg_acik", "1" if _acik else "0")
-                st.success("Kaydedildi." + (" Bundan sonraki taramalarda önemli yeni haberler Telegram'a gelir." if _acik else ""))
-        if st.button("Test mesajı gönder", key="tg_profil_test", disabled=not notifier.chat_gecerli_mi(_chat0)):
+                if _tg_var:
+                    db.kullanici_ayar_yaz(UID, "tg_acik", "1" if _tg_acik else "0")
+                if _ep_var:
+                    db.kullanici_ayar_yaz(UID, "ep_acik", "1" if _ep_acik else "0")
+                st.success("Kaydedildi." + (" Bundan sonraki taramalarda önemli yeni haberler size gelir."
+                                           if (_tg_acik or _ep_acik) else ""))
+        _t = st.columns(2)
+        if _tg_var and _t[0].button("Telegram test mesajı", key="tg_profil_test",
+                                    disabled=not notifier.chat_gecerli_mi(_chat0)):
             ok, m = notifier.gonder("🐟 Haber Radarı test mesajı: bildirimler çalışıyor.", chat=_chat0)
             (st.success if ok else st.error)(m)
-        if not notifier.chat_gecerli_mi(_chat0):
-            st.caption("Test mesajı için önce numaranızı kaydedin.")
+        if _ep_var and _t[1].button("E-posta test mesajı", key="ep_profil_test",
+                                    disabled=not notifier.eposta_gecerli_mi(_ep0)):
+            ok, m = notifier.eposta_gonder(_ep0, "Haber Radarı test e-postası",
+                                           "Haber Radarı test e-postası: bildirimler çalışıyor.",
+                                           "<p>Haber Radarı test e-postası: bildirimler çalışıyor.</p>")
+            (st.success if ok else st.error)(m)
+        st.caption("Test düğmeleri için önce adresinizi/numaranızı kaydedin. E-posta spam klasörüne düşerse "
+                   "\"spam değil\" olarak işaretleyin.")
 
     st.divider()
     st.markdown("#### Parolayı değiştir")

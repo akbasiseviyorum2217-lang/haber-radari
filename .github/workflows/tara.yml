@@ -38,6 +38,8 @@ jobs:
           LLM_SAGLAYICI: ${{ vars.LLM_SAGLAYICI }}
           LLM_YEDEK: ${{ vars.LLM_YEDEK }}
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          GMAIL_ADRES: ${{ secrets.GMAIL_ADRES }}
+          GMAIL_SIFRE: ${{ secrets.GMAIL_SIFRE }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}

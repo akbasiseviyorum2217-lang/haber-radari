@@ -71,7 +71,7 @@ def tara(tur="otomatik", ilerleme=None, kaynak_raporu=None, kaynaklari_tara=True
             n, h = notifier.bildir_hepsi()
             sonuc["bildirilen"] = n
             if h:
-                hatalar.append(f"Telegram: {h}")
+                hatalar.append(f"Bildirim: {h}")
     except Exception as e:
         hatalar.append(f"Beklenmeyen hata: {str(e)[:150]}")
     finally:

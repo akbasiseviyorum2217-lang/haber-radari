@@ -91,3 +91,8 @@ Adresi açın. iPhone: Safari → Paylaş → Ana Ekrana Ekle. Android: Chrome �
    sohbet numarasını alır, numarayı yazıp Kaydet der. Bildirimler yalnızca kendi derslerindeki önemli haberler için,
    kendi telefonuna gelir.
 3. Bildirimleri GitHub'daki otomatik tarama gönderir; uygulamada oturum açık olmak zorunda değildir.
+
+## E-posta bildirimi (Gmail)
+1. Gönderici Gmail hesabında 2 adımlı doğrulamayı açın, "Uygulama şifreleri"nden 16 harflik bir şifre üretin.
+2. `GMAIL_ADRES` (gönderici adres) ve `GMAIL_SIFRE` (16 harflik şifre) değerlerini hem GitHub Actions secret'larına hem Streamlit Secrets'a ekleyin.
+3. Her kullanıcı Profilim → Bildirimler bölümünden e-posta adresini yazıp kutuyu işaretler. Her taramada tek bir özet e-posta gelir.
