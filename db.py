@@ -340,6 +340,26 @@ def bildirilen_sayisi():
         return conn.execute("SELECT COUNT(*) FROM items WHERE notified=1").fetchone()[0]
 
 
+def kullanici_ayar_oku(uid, anahtar, varsayilan=None):
+    with get_conn() as conn:
+        r = conn.execute("SELECT deger FROM user_ayar WHERE user_id=? AND anahtar=?", (int(uid), anahtar)).fetchone()
+    return r[0] if r else varsayilan
+
+
+def kullanici_ayar_yaz(uid, anahtar, deger):
+    with get_conn() as conn:
+        conn.execute("INSERT INTO user_ayar (user_id, anahtar, deger) VALUES (?, ?, ?) "
+                     "ON CONFLICT(user_id, anahtar) DO UPDATE SET deger=excluded.deger",
+                     (int(uid), anahtar, str(deger)))
+
+
+def kullanici_haberlerini_bildirildi_say(uid):
+    """Bildirim yeni açılan kullanıcının eski haberleri için mesaj yağmasın."""
+    with get_conn() as conn:
+        conn.execute("UPDATE items SET notified=1 WHERE notified=0 AND konu IN "
+                     "(SELECT kod FROM dersler WHERE sahip_id=?)", (int(uid),))
+
+
 def hepsini_bildirildi_say():
     with get_conn() as conn:
         conn.execute("UPDATE items SET notified=1 WHERE notified=0")

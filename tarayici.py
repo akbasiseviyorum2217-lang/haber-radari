@@ -32,7 +32,7 @@ def tara(tur="otomatik", ilerleme=None, kaynak_raporu=None, kaynaklari_tara=True
     sonuc = dict(atlandi=False, yeni=0, puanlanan=0, kalan=0, bildirilen=0, kaynak_hata=0, hata="")
     hatalar = []
     try:
-        telegram_acik = db.ayar_oku("telegram_oto") == "1" and notifier.yapilandirildi()
+        telegram_acik = bool(notifier.alicilar())
         if telegram_acik and db.bildirilen_sayisi() == 0:
             db.hepsini_bildirildi_say()          # ilk kurulumda eski haberler için bildirim yağmasın
 
@@ -44,7 +44,10 @@ def tara(tur="otomatik", ilerleme=None, kaynak_raporu=None, kaynaklari_tara=True
         for kod in alinan:
             try:
                 if kaynaklari_tara:
+                    print(f"[{time.strftime('%H:%M:%S')}] Ders {kod}: kaynaklar taranıyor...", flush=True)
                     yeni, rapor = collect(kod)
+                    print(f"[{time.strftime('%H:%M:%S')}] Ders {kod}: {len(yeni)} yeni haber, "
+                          f"{len(rapor)} kaynak tarandı.", flush=True)
                     sonuc["yeni"] += len(yeni)
                     sonuc["kaynak_hata"] += sum(1 for r in rapor if r["hata"])
                     if kaynak_raporu is not None:
@@ -65,7 +68,7 @@ def tara(tur="otomatik", ilerleme=None, kaynak_raporu=None, kaynaklari_tara=True
         db.konumlari_isle()
 
         if telegram_acik:
-            n, h = notifier.bildir(int(db.ayar_oku("telegram_min") or 8))
+            n, h = notifier.bildir_hepsi()
             sonuc["bildirilen"] = n
             if h:
                 hatalar.append(f"Telegram: {h}")

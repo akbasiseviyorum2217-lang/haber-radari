@@ -83,3 +83,11 @@ Adresi açın. iPhone: Safari → Paylaş → Ana Ekrana Ekle. Android: Chrome �
   geç gelir (Neon'a göre). Ücretsiz plan sınırı aşılırsa (aylık 100 işlem saati, 1 GB depolama) Neon veritabanını ay sonuna
   kadar durdurur; bu durumda panelden bakıp kullanım düşürülür ya da ücretli plana geçilir.
 - **Yedek:** Veriler Neon'da. Ara sıra Neon panelinden dışa aktarım ya da `pg_dump` ile yedek almanız önerilir.
+
+## Telegram bildirimi (yönetici ve öğretmenler)
+1. Yönetici BotFather'dan bir bot oluşturur. `TELEGRAM_TOKEN` değerini GitHub Actions secret'ına ve Streamlit Secrets'a ekler.
+   Yönetici kendi bildirimi için ayrıca `TELEGRAM_CHAT_ID` ekler ve Ayarlar'dan Telegram anahtarını açar.
+2. Her öğretmen **Profilim** sekmesindeki "Telegram bildirimi" bölümünden: botu açıp Başlat'a basar, @userinfobot'tan
+   sohbet numarasını alır, numarayı yazıp Kaydet der. Bildirimler yalnızca kendi derslerindeki önemli haberler için,
+   kendi telefonuna gelir.
+3. Bildirimleri GitHub'daki otomatik tarama gönderir; uygulamada oturum açık olmak zorunda değildir.

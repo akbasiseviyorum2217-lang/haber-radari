@@ -1186,6 +1186,11 @@ def sekme_vitrin():
 
 
 # ================================================================== PROFİL
+@st.cache_data(ttl=3600, show_spinner=False)
+def _telegram_bot_adi():
+    return notifier.bot_kullanici()
+
+
 def sekme_profil():
     st.subheader(f"Profilim: {KULLANICI['ad']}")
     st.caption("Favorileriniz ve engelleriniz tüm derslerde ortaktır.")
@@ -1229,6 +1234,46 @@ def sekme_profil():
         a, b = st.columns([8, 1.6], vertical_alignment="center")
         a.write(f"🚫 {ad}")
         b.button("Engeli kaldır", key=f"ek{ad}", on_click=db.engel_kaldir, args=(UID, ad), width="stretch")
+
+    st.divider()
+    st.markdown("#### 🔔 Telegram bildirimi")
+    if not notifier.bot_hazir():
+        st.info("Telegram bildirimi henüz kurulmadı. Yönetici bot anahtarını tanımlayınca burada açılır.")
+    else:
+        _bot = _telegram_bot_adi()
+        with st.expander("Nasıl kurulur? (2 dakika)"):
+            st.markdown(
+                "1. Telegram'ı telefonunuza kurun ve hesap açın.\n"
+                + (f"2. [@{_bot}](https://t.me/{_bot}) botunu açıp **Başlat**'a basın.\n" if _bot
+                   else "2. Yöneticinizden botun adını isteyip açın ve **Başlat**'a basın.\n")
+                + "3. Telegram'da **@userinfobot**'u açıp **Başlat**'a basın. Size bir sayı (Id) verir.\n"
+                "4. O sayıyı aşağıdaki kutuya yazıp **Kaydet**'e basın, sonra **Test mesajı gönder**'e basın.\n\n"
+                "Bildirimler yalnızca sizin derslerinizdeki önemli haberler için, sizin telefonunuza gelir. "
+                "Başkaları bu numarayı görmez.")
+        _chat0 = db.kullanici_ayar_oku(UID, "tg_chat") or ""
+        _acik0 = db.kullanici_ayar_oku(UID, "tg_acik") == "1"
+        with st.form("tg_profil"):
+            _chat = st.text_input("Telegram sohbet numaranız (Id)", value=_chat0, placeholder="örn. 123456789")
+            _acik = st.checkbox("Derslerimdeki önemli haberleri Telegram'a gönder", value=_acik0)
+            _min = st.slider("Bildirim için minimum puan", 5, 10, int(db.kullanici_ayar_oku(UID, "tg_min") or 8))
+            _kaydet = st.form_submit_button("Kaydet")
+        if _kaydet:
+            _chat = _chat.strip()
+            if (_acik or _chat) and not notifier.chat_gecerli_mi(_chat):
+                st.error("Telegram sohbet numarası yalnızca rakamlardan oluşmalı (örn. 123456789). "
+                         "Numarayı @userinfobot'tan alın.")
+            else:
+                db.kullanici_ayar_yaz(UID, "tg_chat", _chat)
+                db.kullanici_ayar_yaz(UID, "tg_min", _min)
+                if _acik and not _acik0:
+                    db.kullanici_haberlerini_bildirildi_say(UID)   # eski haberler için mesaj yağmasın
+                db.kullanici_ayar_yaz(UID, "tg_acik", "1" if _acik else "0")
+                st.success("Kaydedildi." + (" Bundan sonraki taramalarda önemli yeni haberler Telegram'a gelir." if _acik else ""))
+        if st.button("Test mesajı gönder", key="tg_profil_test", disabled=not notifier.chat_gecerli_mi(_chat0)):
+            ok, m = notifier.gonder("🐟 Haber Radarı test mesajı: bildirimler çalışıyor.", chat=_chat0)
+            (st.success if ok else st.error)(m)
+        if not notifier.chat_gecerli_mi(_chat0):
+            st.caption("Test mesajı için önce numaranızı kaydedin.")
 
     st.divider()
     st.markdown("#### Parolayı değiştir")
@@ -1560,7 +1605,7 @@ def sekme_ayar():
     st.slider("Bildirim için minimum puan", 5, 10, int(db.ayar_oku("telegram_min") or 8), key="w_tg_min",
               on_change=_ayar_deger, args=("telegram_min", "w_tg_min"))
     if st.button("Bekleyen önemli haberleri şimdi gönder", disabled=not notifier.yapilandirildi()):
-        n, hata = notifier.bildir(int(db.ayar_oku("telegram_min") or 8))
+        n, hata = notifier.bildir_hepsi()
         (st.error if hata else st.success)(hata or f"{n} haber gönderildi.")
 
     st.divider()

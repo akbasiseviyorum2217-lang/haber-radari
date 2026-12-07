@@ -28,7 +28,14 @@ def _yazdir(sonuc, rapor):
 def _tara(tur_adi):
     print(f"[{time.strftime('%H:%M:%S')}] Tarama başlıyor...")
     rapor = []
-    sonuc = tarayici.tara(tur_adi, kaynak_raporu=rapor)
+    son = {"t": 0}
+
+    def _ilerleme(yapilan, toplam):
+        if time.time() - son["t"] > 20:
+            son["t"] = time.time()
+            print(f"[{time.strftime('%H:%M:%S')}] Puanlama: {yapilan}/{toplam}", flush=True)
+
+    sonuc = tarayici.tara(tur_adi, ilerleme=_ilerleme, kaynak_raporu=rapor)
     _yazdir(sonuc, rapor)
     return sonuc
 
