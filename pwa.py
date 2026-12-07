@@ -9,22 +9,29 @@ import re
 import streamlit as st
 
 _BETIK = """<script>
-(function(){try{
- var p=window.parent,d=p.document,h=d.head;
- function ekle(etiket,ozellik,anahtar){
-   if(h.querySelector('['+anahtar+'="'+ozellik[anahtar]+'"]')) return;
-   var e=d.createElement(etiket); for(var k in ozellik) e.setAttribute(k,ozellik[k]); h.appendChild(e);}
- ekle('link',{rel:'manifest',href:'/app/static/manifest.webmanifest'},'rel');
- ekle('link',{rel:'apple-touch-icon',href:'/app/static/apple-touch-icon.png'},'rel');
- ekle('meta',{name:'apple-mobile-web-app-capable',content:'yes'},'name');
- ekle('meta',{name:'mobile-web-app-capable',content:'yes'},'name');
- ekle('meta',{name:'apple-mobile-web-app-title',content:'Haber Radarı'},'name');
- ekle('meta',{name:'apple-mobile-web-app-status-bar-style',content:'black-translucent'},'name');
- ekle('meta',{name:'theme-color',content:'#0A2A3A'},'name');
- var T=%s, TEMIZLE=%s, A='hr_oturum', sec=(p.location.protocol==='https:')?'; Secure':'';
- if(TEMIZLE){ d.cookie=A+'=; max-age=0; path=/; SameSite=Lax'+sec; }
- else if(T){ d.cookie=A+'='+T+'; max-age=2592000; path=/; SameSite=Lax'+sec; }
-}catch(e){}})();
+(function(){
+ var T=%s, TEMIZLE=%s, A='hr_oturum';
+ function yaz(belge,konum){try{
+   var sec=(konum.protocol==='https:')?'; Secure':'';
+   if(TEMIZLE){ belge.cookie=A+'=; max-age=0; path=/; SameSite=Lax'+sec; }
+   else if(T){ belge.cookie=A+'='+T+'; max-age=2592000; path=/; SameSite=Lax'+sec; }
+ }catch(e){}}
+ try{ yaz(document,location); }catch(e){}            // bu çerçevenin kendi belgesi (uygulamayla aynı alan adı)
+ try{
+   var p=window.parent,d=p.document,h=d.head;
+   yaz(d,p.location);                                 // dış sayfa erişilebiliyorsa orada da
+   function ekle(etiket,ozellik,anahtar){
+     if(h.querySelector('['+anahtar+'="'+ozellik[anahtar]+'"]')) return;
+     var e=d.createElement(etiket); for(var k in ozellik) e.setAttribute(k,ozellik[k]); h.appendChild(e);}
+   ekle('link',{rel:'manifest',href:'/app/static/manifest.webmanifest'},'rel');
+   ekle('link',{rel:'apple-touch-icon',href:'/app/static/apple-touch-icon.png'},'rel');
+   ekle('meta',{name:'apple-mobile-web-app-capable',content:'yes'},'name');
+   ekle('meta',{name:'mobile-web-app-capable',content:'yes'},'name');
+   ekle('meta',{name:'apple-mobile-web-app-title',content:'Haber Radarı'},'name');
+   ekle('meta',{name:'apple-mobile-web-app-status-bar-style',content:'black-translucent'},'name');
+   ekle('meta',{name:'theme-color',content:'#0A2A3A'},'name');
+ }catch(e){}
+})();
 </script>"""
 
 
