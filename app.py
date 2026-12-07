@@ -1302,6 +1302,14 @@ def sekme_profil():
                    "\"spam değil\" olarak işaretleyin.")
 
     st.divider()
+    st.markdown("#### Giriş hatırlama")
+    if st.context.cookies.get("hr_oturum"):
+        st.success("✅ Bu cihaz hatırlanıyor: siteyi kapatıp açınca şifre sormaz (30 gün).")
+    else:
+        st.warning("⚠️ Bu cihazda hatırlama çerezi görünmüyor. Yeni giriş yaptıysanız sayfayı bir kez yenileyin. "
+                   "Yenilemeden sonra da bu uyarı çıkıyorsa tarayıcı çerezi engelliyor olabilir.")
+
+    st.divider()
     st.markdown("#### Parolayı değiştir")
     with st.form("parola_degistir", clear_on_submit=True):
         eski = st.text_input("Mevcut parola", type="password")

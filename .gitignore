@@ -9,3 +9,9 @@ venv/
 __pycache__/
 *.pyc
 *.zip
+
+# Android derleme çıktıları
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
