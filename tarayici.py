@@ -5,7 +5,7 @@ from datetime import datetime
 
 import db
 import ai_filter
-import notifier
+import bildirim as notifier
 from collector import collect
 
 

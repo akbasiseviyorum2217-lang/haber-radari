@@ -9,7 +9,7 @@ import streamlit.components.v1 as components
 
 import db
 import ai_filter
-import notifier
+import bildirim as notifier
 import videolar
 import pwa
 import sosyal
