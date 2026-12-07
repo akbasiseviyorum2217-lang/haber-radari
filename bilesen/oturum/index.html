@@ -1,0 +1,34 @@
+<!doctype html>
+<html><head><meta charset="utf-8"></head><body style="margin:0">
+<script>
+// Giriş anahtarını tarayıcının kendi deposunda (localStorage) saklar ve Streamlit'e geri bildirir.
+(function () {
+  var ANAHTAR = "hr_oturum", son = null;
+  function gonder(tip, ekstra) {
+    var m = {isStreamlitMessage: true, type: tip};
+    for (var k in (ekstra || {})) m[k] = ekstra[k];
+    window.parent.postMessage(m, "*");
+  }
+  window.addEventListener("message", function (e) {
+    if (!e.data || e.data.type !== "streamlit:render") return;
+    var a = e.data.args || {}, islem = a.islem, token = a.token || "";
+    var imza = islem + "|" + token;
+    if (imza === son) return;            // aynı işlemi tekrar yapma (yeniden çizimlerde)
+    son = imza;
+    try {
+      if (islem === "yaz" && token) {
+        localStorage.setItem(ANAHTAR, token);
+      } else if (islem === "sil") {
+        localStorage.removeItem(ANAHTAR);
+      } else if (islem === "oku") {
+        gonder("streamlit:setComponentValue", {value: {token: localStorage.getItem(ANAHTAR) || ""}, dataType: "json"});
+      }
+    } catch (err) {
+      if (islem === "oku") gonder("streamlit:setComponentValue", {value: {token: "", hata: String(err)}, dataType: "json"});
+    }
+  });
+  gonder("streamlit:componentReady", {apiVersion: 1});
+  gonder("streamlit:setFrameHeight", {height: 1});
+})();
+</script>
+</body></html>

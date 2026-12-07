@@ -12,6 +12,7 @@ import ai_filter
 import bildirim as notifier
 import videolar
 import pwa
+import oturum_deposu
 import sosyal
 import x_kaynak
 import vitrin
@@ -175,7 +176,7 @@ def oturum_ac(k, hatirla):
 def cikis_yap():
     db.oturum_sil(st.session_state.get("token") or st.query_params.get("oturum"))
     for anahtar in list(st.session_state.keys()):
-        if anahtar in ("kullanici", "token", "mesajlar", "konu", "_son_konu", "_yeni_ders", "_sh") or anahtar.startswith(("bulten", "sh_")):
+        if anahtar in ("kullanici", "token", "giris_kaynagi", "mesajlar", "konu", "_son_konu", "_yeni_ders", "_sh") or anahtar.startswith(("bulten", "sh_")):
             st.session_state.pop(anahtar, None)
     st.query_params.clear()
 
@@ -231,11 +232,24 @@ if "kullanici" not in st.session_state:
     if _k:
         st.session_state["kullanici"] = _k
         st.session_state["token"] = _tok
+        st.session_state["giris_kaynagi"] = "adres" if st.query_params.get("oturum") else "cerez"
+if "kullanici" not in st.session_state:
+    # Çerez sunucuya ulaşmıyorsa tarayıcının kendi deposundaki (localStorage) anahtara bakılır.
+    _dep = oturum_deposu.oku()
+    if isinstance(_dep, dict) and _dep.get("token"):
+        _k2 = db.oturum_kullanici(_dep["token"])
+        if _k2:
+            st.session_state["kullanici"] = _k2
+            st.session_state["token"] = _dep["token"]
+            st.session_state["giris_kaynagi"] = "depo"
+            st.rerun()
+        oturum_deposu.sil()                    # geçersiz/silinmiş anahtarı temizle
 if "kullanici" not in st.session_state:
     pwa.enjekte(None, temizle=bool(_tok))     # geçersiz/silinmiş saklı oturumu temizler
     giris_ekrani()
     st.stop()
 pwa.enjekte(st.session_state.get("token"))
+oturum_deposu.yaz(st.session_state.get("token"))
 
 KULLANICI = st.session_state["kullanici"]
 UID = KULLANICI["id"]
@@ -1303,11 +1317,14 @@ def sekme_profil():
 
     st.divider()
     st.markdown("#### Giriş hatırlama")
-    if st.context.cookies.get("hr_oturum"):
+    _kay = st.session_state.get("giris_kaynagi")
+    if _kay in ("cerez", "depo", "adres"):
         st.success("✅ Bu cihaz hatırlanıyor: siteyi kapatıp açınca şifre sormaz (30 gün).")
+    elif st.session_state.get("token"):
+        st.info("Bu cihaza kaydedildi. Siteyi tamamen kapatıp yeniden açtığınızda şifre sormazsa hatırlıyor demektir. "
+                "Yine sorarsa bana bildirin.")
     else:
-        st.warning("⚠️ Bu cihazda hatırlama çerezi görünmüyor. Yeni giriş yaptıysanız sayfayı bir kez yenileyin. "
-                   "Yenilemeden sonra da bu uyarı çıkıyorsa tarayıcı çerezi engelliyor olabilir.")
+        st.warning("Bu oturumda \"Beni 30 gün hatırla\" işaretli değildi. Çıkış yapıp işaretleyerek girin.")
 
     st.divider()
     st.markdown("#### Parolayı değiştir")
