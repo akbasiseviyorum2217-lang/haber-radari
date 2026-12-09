@@ -1553,6 +1553,9 @@ def sekme_kaynak():
                 elif tur == "X araması":
                     url, kind = "x:ara:" + deger, "x"
                 elif tur == "Kurum sitesi (doğrudan)":
+                    if "." not in deger:
+                        raise metin_cek.MetinHata("Bu tür kurum adı değil, sitenin adresini ister (örn. kurum.org.tr). "
+                                                  "Adını aramak için 'Google Haberler araması' türünü seçin.")
                     if not deger.startswith("http"):
                         deger = "https://" + deger
                     sozcukler = [x.strip() for x in filtre.split(",") if x.strip()]
