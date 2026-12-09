@@ -57,7 +57,7 @@ def oner(form, istek=None):
 
 def _dene(oge, sozcukler, getir):
     try:
-        s = site_tara.dogrula(oge["adres"], sozcukler, getir)
+        s = site_tara.kesfet(oge["adres"], sozcukler, getir)
         return {**oge, "tamam": True, "sonuc": s}
     except metin_cek.MetinHata as e:
         return {**oge, "tamam": False, "hata": str(e)[:150]}

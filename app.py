@@ -1548,7 +1548,7 @@ def sekme_kaynak():
                 mesaj("info", "Zaten listede: " + ", ".join(r["ad"] for r in var))
             if olmadi:
                 mesaj("warning", "Okunamayan siteler (eklenmedi): " + " · ".join(
-                    f"{r['ad']} ({r['hata'][:70]})" for r in olmadi))
+                    f"{r['ad']} ({r['hata'][:140]})" for r in olmadi))
             if not (eklendi or var or olmadi):
                 mesaj("warning", "Yapay zekâ site önermedi.")
         st.rerun()
@@ -1596,10 +1596,10 @@ def sekme_kaynak():
                         deger = "https://" + deger
                     sozcukler = [x.strip() for x in filtre.split(",") if x.strip()]
                     with st.spinner("Site açılıyor ve doğrulanıyor..."):
-                        sonuc = site_tara.dogrula(deger, sozcukler)       # bulamazsa MetinHata
+                        sonuc = site_tara.kesfet(deger, sozcukler)       # bulamazsa MetinHata
                     url, kind = deger, "site"
                     extra = json.dumps({"filtre": sozcukler}, ensure_ascii=False)
-                    ozet = (f"✅ Site doğrulandı ({'RSS akışı' if sonuc['tur'] == 'rss' else 'haber listesi'}): "
+                    ozet = (f"✅ Site doğrulandı ({'RSS akışı' if sonuc['tur'] == 'rss' else 'haber listesi'}, {sonuc['adres']}): "
                             f"{sonuc['adet']} haber bulundu, {sonuc['uygun']} tanesi ders sözcüklerine uyuyor. Örnekler: "
                             + " · ".join(o[:70] for o in sonuc["ornekler"][:3]))
                     if db.kaynak_ekle(ad or deger[:40], url, kind, KONU, extra):

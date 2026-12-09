@@ -14,16 +14,23 @@ import metin_cek
 
 MAKS_BAGLANTI = 40
 _TARIH = re.compile(r"\b(\d{1,2})[./](\d{1,2})[./](20\d{2})\b")
+_AYLAR = {"ocak": 1, "şubat": 2, "mart": 3, "nisan": 4, "mayıs": 5, "haziran": 6, "temmuz": 7, "ağustos": 8,
+          "eylül": 9, "ekim": 10, "kasım": 11, "aralık": 12}
+_TARIH_AY = re.compile(r"\b(" + "|".join(_AYLAR) + r")\s+(\d{1,2})\s+(20\d{2})\b", re.I)
 _YOL_ADAYLARI = ("/rss", "/rss.xml", "/feed", "/feed/", "/rss/haberler", "/RSS")
 _AYIKLA = ("/login", "/giris", "/iletisim", "/sitemap", "/arama", "/search", "/kvkk", "/english", "/en/")
 
 
 def _kalip(yol):
-    """/Haber/5882/baslik -> /Haber/#/*   (kalıp: ilk iki parça, sayılar # olur)"""
+    """Adres kalıbı: sayılar # olur, sondaki başlık parçası (slug) atılır.
+    /Haber/5882/baslik -> /haber/#   /BSGM/Duyuru/221/baslik -> /bsgm/duyuru/#   /haberler/baslik -> /haberler"""
     parcalar = [p for p in yol.split("/") if p]
     if not parcalar:
         return "/"
-    return "/" + parcalar[0].lower() + ("/*" if len(parcalar) > 1 else "")
+    t = ["#" if p.isdigit() else p.lower() for p in parcalar]
+    if len(t) > 1 and t[-1] != "#":
+        t = t[:-1]
+    return "/" + "/".join(t) + ("/*" if len(t) == 1 and len(parcalar) > 1 else "")
 
 
 def _tarih_bul(etiket):
@@ -32,11 +39,15 @@ def _tarih_bul(etiket):
     for _ in range(3):
         if p is None:
             break
-        m = _TARIH.search(p.get_text(" ", strip=True)[:400])
-        if m:
+        metin = p.get_text(" ", strip=True)[:400]
+        m = _TARIH.search(metin)
+        m2 = None if m else _TARIH_AY.search(metin.replace("I", "ı").replace("İ", "i"))
+        if m or m2:
             try:
-                return datetime(int(m.group(3)), int(m.group(2)), int(m.group(1))).strftime("%Y-%m-%d")
-            except ValueError:
+                if m:
+                    return datetime(int(m.group(3)), int(m.group(2)), int(m.group(1))).strftime("%Y-%m-%d")
+                return datetime(int(m2.group(3)), _AYLAR[m2.group(1).lower()], int(m2.group(2))).strftime("%Y-%m-%d")
+            except (ValueError, KeyError):
                 return ""
         p = p.parent
     return ""
@@ -181,11 +192,65 @@ def dogrula(url, sozcukler=None, getir=None):
             "ornekler": [o["title"] for o in (uygun or ogeler)[:5]], "adres": son}
 
 
+_HABER_SOZ = re.compile(r"haber|duyuru|basın|basin|bülten|bulten|news|announce|etkinlik", re.I)
+_SABIT_YOLLAR = ("/haberler", "/duyurular", "/haber", "/duyuru", "/tr/haberler", "/tr/duyurular", "/news")
+
+
+def _aday_adresler(adres, getir):
+    """Verilen adres açılmadığında denenecek adresler: sitenin ana sayfası, ana sayfadaki haber/duyuru menü
+    bağlantıları ve yaygın yollar."""
+    from bs4 import BeautifulSoup
+    u = urlparse(adres)
+    kok = f"{u.scheme}://{u.netloc}"
+    adaylar = [kok + "/"]
+    try:
+        veri, tur, son = getir(kok + "/")
+        soup = BeautifulSoup(metin_cek._coz(veri, tur), "html.parser")
+        ana = (urlparse(son).hostname or "").removeprefix("www.")
+        menu = []
+        for a in soup.find_all("a", href=True):
+            yazi = re.sub(r"\s+", " ", a.get_text(" ", strip=True))
+            h = urljoin(son, a["href"].strip()).split("#")[0]
+            hu = urlparse(h)
+            if (hu.hostname or "").removeprefix("www.") != ana or hu.scheme not in ("http", "https"):
+                continue
+            if _HABER_SOZ.search(yazi) and len(yazi) <= 40 or _HABER_SOZ.search(hu.path):
+                menu.append(h)
+        adaylar += sorted(dict.fromkeys(menu), key=lambda x: len(urlparse(x).path))[:4]
+    except metin_cek.MetinHata:
+        pass
+    adaylar += [kok + y for y in _SABIT_YOLLAR]
+    return [a for a in dict.fromkeys(adaylar) if a.rstrip("/") != adres.rstrip("/")][:8]
+
+
+def kesfet(url, sozcukler=None, getir=None):
+    """dogrula gibi çalışır; verilen adres açılmaz ya da haber bulunamazsa sitenin ana sayfasından haber/duyuru
+    bölümünü kendisi bulmaya çalışır. Son sonuçtaki 'adres' gerçekte kullanılan adrestir."""
+    getir = getir or metin_cek.getir
+    try:
+        return dogrula(url, sozcukler, getir)
+    except metin_cek.MetinHata as ilk:
+        if "çözülemedi" in str(ilk) or "alan adı" in str(ilk):
+            raise
+        for a in _aday_adresler(url, getir):
+            try:
+                return dogrula(a, sozcukler, getir)
+            except metin_cek.MetinHata:
+                continue
+        raise ilk
+
+
 # Hazır kurum listesi: adresler eklenirken doğrulanır; site yapısı değişmişse açık bir hata gösterilir.
 HAZIR_SITELER = {
     "Resmî Gazete (son 4 günün tüm kararları)": "https://www.resmigazete.gov.tr",
+    "Balıkçılık ve Su Ürünleri Gn. Md. - Duyurular": "https://www.tarimorman.gov.tr/BSGM/Sayfalar/Detay.aspx?Liste=Duyuru",
+    "Balıkçılık ve Su Ürünleri Gn. Md. - Haberler": "https://www.tarimorman.gov.tr/BSGM/HaberArsivi",
     "Tarım ve Orman Bakanlığı - Haberler": "https://www.tarimorman.gov.tr/Haber",
     "Tarım ve Orman Bakanlığı - Duyurular": "https://www.tarimorman.gov.tr/Duyuru",
+    "TÜDAV (Türk Deniz Araştırmaları Vakfı)": "https://www.tudav.org/haberler",
+    "Ege Üniversitesi Su Ürünleri Fakültesi": "https://egefish.ege.edu.tr",
+    "Akdeniz Su Ürünleri İhracatçıları Birliği (AKİB)": "https://www.akib.org.tr",
+    "Ege İhracatçı Birlikleri (EİB)": "https://www.eib.org.tr",
     "Ulaştırma ve Altyapı Bakanlığı - Haberler": "https://www.uab.gov.tr/haberler",
     "Ulaştırma ve Altyapı Bakanlığı - Duyurular": "https://www.uab.gov.tr/duyurular",
     "Çevre, Şehircilik ve İklim Değişikliği Bakanlığı - Haberler": "https://csb.gov.tr/haberler",
