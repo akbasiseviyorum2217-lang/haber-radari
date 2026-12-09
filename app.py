@@ -11,7 +11,10 @@ import db
 import ai_filter
 import bildirim as notifier
 import videolar
+import json
 import pwa
+import site_tara
+from urllib.parse import urlsplit
 import oturum_deposu
 import sosyal
 import x_kaynak
@@ -1326,6 +1329,21 @@ def sekme_profil():
     else:
         st.warning("Bu oturumda \"Beni 30 gün hatırla\" işaretli değildi. Çıkış yapıp işaretleyerek girin.")
 
+    with st.expander("Hâlâ şifre soruyorsa: kişisel giriş bağlantısı"):
+        st.markdown("Bu bağlantı **şifre gibidir**: açan kişi hesabınıza girer. Kimseyle paylaşmayın, ekran görüntüsüne almayın. "
+                    "Telefonda bağlantıyı açıp **Ana Ekrana Ekle** derseniz uygulama her açılışta şifresiz girer.")
+        if st.button("Bağlantı oluştur (90 gün geçerli)", key="kb_olustur"):
+            st.session_state["_kb"] = db.oturum_olustur(UID, gun=90)
+        if st.session_state.get("_kb"):
+            _ad = urlsplit(st.context.url)
+            _taban = f"{_ad.scheme}://{_ad.netloc}" if _ad.netloc else ""
+            st.code(f"{_taban}/?oturum={st.session_state['_kb']}", language=None)
+            st.caption("Kutunun sağ üstündeki simgeyle kopyalayıp Safari ya da Chrome'da açın, sonra ana ekrana ekleyin.")
+        if st.button("Bu hesabın tüm bağlantı ve saklı oturumlarını iptal et", key="kb_iptal"):
+            db.oturum_hepsini_sil(UID)
+            cikis_yap()
+            st.rerun()
+
     st.divider()
     st.markdown("#### Parolayı değiştir")
     with st.form("parola_degistir", clear_on_submit=True):
@@ -1467,7 +1485,7 @@ def sekme_kaynak():
     st.caption(f"Ders: **{KONU_CFG['ad']}**. Kapattığınız kaynak taranmaz. Eklediğiniz kaynak bu derse bağlanır; "
                "YouTube kanalı ve RSS adresi de ekleyebilirsiniz. Başka dersinizin kaynaklarını görmek için yukarıdan dersi değiştirin.")
     sayim = df["source"].value_counts().to_dict()
-    ikonlar = {"haber": "📰", "resmi": "🏛️", "youtube": "🎬", "rss": "📡", "x": "𝕏"}
+    ikonlar = {"haber": "📰", "resmi": "🏛️", "youtube": "🎬", "rss": "📡", "x": "𝕏", "site": "🌐"}
 
     def _kaynak_ac_kapat(id_):
         db.kaynak_durum(id_, st.session_state[f"kt{id_}"])
@@ -1502,7 +1520,7 @@ def sekme_kaynak():
     st.divider()
     st.subheader("Kaynak ekle")
     with st.form("kaynak_ekle", clear_on_submit=True):
-        turler = ["Google Haberler araması", "YouTube kanalı", "RSS adresi"] + (["X hesabı", "X araması"] if YONETICI else [])
+        turler = ["Google Haberler araması", "Kurum sitesi (doğrudan)", "YouTube kanalı", "RSS adresi"] + (["X hesabı", "X araması"] if YONETICI else [])
         tur = st.radio("Tür", turler, horizontal=True,
                        help=None if YONETICI else "X kaynakları ücretli olduğu için yalnızca yönetici ekleyebilir.")
         ad = st.text_input("Kaynak adı", placeholder="Örn. Çipura fiyatları")
@@ -1511,9 +1529,17 @@ def sekme_kaynak():
                               help="X için: hesap türünde kullanıcı adı, arama türünde arama ifadesi. "
                                    "X okumaları ücretlidir (gönderi başına yaklaşık $0,005).")
         dil = st.selectbox("Arama dili (yalnızca Google Haberler için)", ["Türkçe", "İngilizce"])
+        hazir = st.selectbox("Hazır kurum sitesi (yalnızca 'Kurum sitesi' türü için, adres yazmak yerine)",
+                             ["(kendi adresimi yazacağım)"] + list(site_tara.HAZIR_SITELER))
+        filtre = st.text_input("Yalnızca bu sözcüklerden birini içeren haberler (virgülle; boşsa hepsi, yalnızca 'Kurum sitesi' için)",
+                               value=", ".join(KONU_CFG["form"].get("anahtar", [])[:8]),
+                               help="Site haber listesinde başlığı bu sözcüklerden birini içeren haberler alınır. "
+                                    "Dersinizin anahtar kelimeleri hazır gelir; düzenleyebilir ya da boşaltabilirsiniz.")
         gonder = st.form_submit_button("Kaynağı ekle", type="primary")
     if gonder:
         deger, ad = deger.strip(), ad.strip()
+        if tur == "Kurum sitesi (doğrudan)" and not deger and hazir in site_tara.HAZIR_SITELER:
+            deger, ad = site_tara.HAZIR_SITELER[hazir], ad or hazir
         if not deger:
             mesaj("error", "Lütfen arama sözcükleri, kanal adresi veya RSS adresi girin.")
         else:
@@ -1526,13 +1552,34 @@ def sekme_kaynak():
                     url, kind = "x:hesap:" + deger.lstrip("@").strip(), "x"
                 elif tur == "X araması":
                     url, kind = "x:ara:" + deger, "x"
+                elif tur == "Kurum sitesi (doğrudan)":
+                    if not deger.startswith("http"):
+                        deger = "https://" + deger
+                    sozcukler = [x.strip() for x in filtre.split(",") if x.strip()]
+                    with st.spinner("Site açılıyor ve doğrulanıyor..."):
+                        sonuc = site_tara.dogrula(deger, sozcukler)       # bulamazsa MetinHata
+                    url, kind = deger, "site"
+                    extra = json.dumps({"filtre": sozcukler}, ensure_ascii=False)
+                    ozet = (f"✅ Site doğrulandı ({'RSS akışı' if sonuc['tur'] == 'rss' else 'haber listesi'}): "
+                            f"{sonuc['adet']} haber bulundu, {sonuc['uygun']} tanesi ders sözcüklerine uyuyor. Örnekler: "
+                            + " · ".join(o[:70] for o in sonuc["ornekler"][:3]))
+                    if db.kaynak_ekle(ad or deger[:40], url, kind, KONU, extra):
+                        mesaj("success", ozet)
+                        if sonuc["uygun"] == 0 and sozcukler:
+                            mesaj("warning", "Şu an listede sözcüklere uyan haber yok; yeni haber çıktıkça gelir. "
+                                             "Sözcükleri çok dar yazdıysanız kaynağı silip filtresiz ekleyin.")
+                    else:
+                        mesaj("warning", "Bu kaynak zaten listede.")
+                    url = None; kind = "site-bitti"
                 else:
                     metin_cek.adres_dogrula(deger)       # yerel ağ adreslerine istek atılmasını engeller
                     url, kind = deger, "rss"
                 if kind == "x" and not x_kaynak.anahtar_var():
                     mesaj("warning", "X kaynağı eklendi ama X_BEARER_TOKEN henüz tanımlı değil. "
                                      "Ayarlar sekmesindeki yönergeye bakın, tanımlanana kadar taranmaz.")
-                if not url:
+                if kind == "site-bitti":
+                    pass
+                elif not url:
                     mesaj("error", "YouTube kanalı bulunamadı. Adresi (youtube.com/@kanal) ya da kanal "
                                    "kimliğini (UC ile başlar) kontrol edin.")
                 elif db.kaynak_ekle(ad or (("X: " if kind == "x" else "") + deger[:40]), url, kind, KONU):

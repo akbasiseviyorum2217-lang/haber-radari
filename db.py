@@ -395,11 +395,11 @@ def kaynak_x_guncelle(id_, last_id, extra):
         conn.execute("UPDATE sources SET last_id=?, extra=? WHERE id=?", (last_id, extra, int(id_)))
 
 
-def kaynak_ekle(name, url, kind="haber", konu=None):
+def kaynak_ekle(name, url, kind="haber", konu=None, extra=None):
     """Eklendiyse True, aynı adres zaten varsa False döner."""
     with get_conn() as conn:
-        cur = conn.execute("INSERT OR IGNORE INTO sources (name, url, kind, konu) VALUES (?, ?, ?, ?)",
-                           (name, url, kind, konu or VARSAYILAN_KONU))
+        cur = conn.execute("INSERT OR IGNORE INTO sources (name, url, kind, konu, extra) VALUES (?, ?, ?, ?, ?)",
+                           (name, url, kind, konu or VARSAYILAN_KONU, extra))
         return cur.rowcount == 1
 
 
@@ -527,6 +527,12 @@ def oturum_kullanici(token):
             "WHERE s.token_hash=? AND s.bitis > ?",
             (hashlib.sha256(token.encode()).hexdigest(), time.time())).fetchone()
     return {"id": r[0], "ad": r[1], "yonetici": bool(r[2])} if r else None
+
+
+def oturum_hepsini_sil(user_id):
+    """Kullanıcının tüm saklı oturumlarını (çerez, depo, kişisel bağlantı) geçersiz kılar."""
+    with get_conn() as conn:
+        conn.execute("DELETE FROM sessions WHERE user_id=?", (int(user_id),))
 
 
 def oturum_sil(token):

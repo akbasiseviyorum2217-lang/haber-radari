@@ -38,6 +38,23 @@ def _rss_adaylari(k):
     return adaylar
 
 
+def _site_adaylari(k):
+    import json
+    import site_tara
+    try:
+        ayar = json.loads(k.get("extra") or "{}")
+    except Exception:
+        ayar = {}
+    try:
+        ogeler, _, _ = site_tara.cek(k["url"])
+    except metin_cek.MetinHata as e:
+        raise RuntimeError(str(e))
+    ogeler = site_tara.filtrele(ogeler, ayar.get("filtre"))
+    return [{"url": o["url"], "title": o["title"], "source": k["name"],
+             "published": o.get("published", ""), "pub_date": tarih_iso(o.get("published", "")),
+             "summary": o.get("summary", ""), "konu": k.get("konu") or ""} for o in ogeler]
+
+
 def collect(konu=None):
     """Aktif kaynakları tarar (konu verilirse yalnızca o dersin kaynaklarını). (yeni_icerikler, kaynak_raporu) döner."""
     yeni, rapor = [], []
@@ -50,6 +67,8 @@ def collect(konu=None):
                 for a in adaylar:
                     a["konu"] = k.get("konu") or ""
                 kaynak_x_guncelle(k["id"], son, extra)
+            elif k["kind"] == "site":
+                adaylar = _site_adaylari(k)
             else:
                 adaylar = _rss_adaylari(k)
             satir["taranan"] = len(adaylar)
