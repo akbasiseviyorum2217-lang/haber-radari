@@ -23,8 +23,7 @@ def _kalip(yol):
     parcalar = [p for p in yol.split("/") if p]
     if not parcalar:
         return "/"
-    ilk = [("#" if p.isdigit() else p.lower()) for p in parcalar[:2]]
-    return "/" + "/".join(ilk) + ("/*" if len(parcalar) > 2 else "")
+    return "/" + parcalar[0].lower() + ("/*" if len(parcalar) > 1 else "")
 
 
 def _tarih_bul(etiket):
@@ -70,13 +69,16 @@ def liste_ayikla(html_metin, taban):
         if any(x in u.path.lower() for x in _AYIKLA) or u.path.rstrip("/") == urlparse(taban).path.rstrip("/"):
             continue
         baslik = re.sub(r"\s+", " ", a.get("title") or a.get_text(" ", strip=True)).strip()
-        if len(baslik) < 25 or len(baslik.split()) < 4:        # menü ve "devamı" bağlantılarını ele
+        if len(baslik) < 12 or len(baslik.split()) < 2:        # menü ve "devamı" bağlantılarını ele
             continue
+        if len(u.path.strip("/").split("/")) < 2 and not u.path.lower().endswith((".html", ".htm", ".aspx", ".php")):
+            continue                                            # tek parçalı adresler çoğunlukla menüdür
         adaylar.append({"url": url, "title": baslik[:300], "published": _tarih_bul(a), "_kalip": _kalip(u.path)})
     if not adaylar:
         return []
     sayim = Counter(a["_kalip"] for a in adaylar)
-    kalip, adet = sayim.most_common(1)[0]
+    haberli = re.compile(r"haber|duyuru|news|basin|basın|bulten|bülten|announce", re.I)
+    kalip, adet = max(sayim.items(), key=lambda kv: kv[1] * (3 if haberli.search(kv[0]) else 1))
     secilen = [a for a in adaylar if a["_kalip"] == kalip] if adet >= 3 else adaylar
     gorulen, cikti = set(), []
     for a in secilen:
