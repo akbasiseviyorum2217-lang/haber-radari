@@ -569,6 +569,33 @@ def kullanici_sil(user_id):
         conn.execute("DELETE FROM users WHERE id=?", (int(user_id),))
 
 
+def kullanici_devret(eski_id, yeni_id, eski_hesabi_sil=False):
+    """Eski kullanıcının derslerini (kaynak ve ayarlarıyla), favori/okundu işaretlerini, engelli kaynaklarını ve video
+    favorilerini yeni kullanıcıya geçirir. Yeni kullanıcıda zaten olan kayıtlar korunur. Telegram/e-posta ayarları
+    kişiye özel olduğu için geçmez. (devredilen_ders_sayisi, hata) döner."""
+    eski, yeni = int(eski_id), int(yeni_id)
+    if eski == yeni:
+        return 0, "Eski ve yeni kullanıcı aynı olamaz."
+    with get_conn() as conn:
+        var = {r[0]: r[1] for r in conn.execute("SELECT id, yonetici FROM users WHERE id IN (?, ?)", (eski, yeni)).fetchall()}
+        if eski not in var or yeni not in var:
+            return 0, "Kullanıcı bulunamadı."
+        if eski_hesabi_sil and var[eski]:
+            return 0, "Yönetici hesabı bu yolla silinemez. Önce yönetici yetkisi başka bir hesapta olmalı."
+        n = conn.execute("SELECT COUNT(*) FROM dersler WHERE sahip_id=?", (eski,)).fetchone()[0]
+        conn.execute("UPDATE dersler SET sahip_id=? WHERE sahip_id=?", (yeni, eski))
+        conn.execute("INSERT OR IGNORE INTO user_items (user_id, item_id, durum) "
+                     "SELECT ?, item_id, durum FROM user_items WHERE user_id=?", (yeni, eski))
+        conn.execute("INSERT OR IGNORE INTO user_blocked (user_id, ad) SELECT ?, ad FROM user_blocked WHERE user_id=?",
+                     (yeni, eski))
+        conn.execute("INSERT OR IGNORE INTO user_video_fav (user_id, video_id) "
+                     "SELECT ?, video_id FROM user_video_fav WHERE user_id=?", (yeni, eski))
+        conn.execute("DELETE FROM sessions WHERE user_id=?", (eski,))      # eski hesabın açık oturumları kapanır
+    if eski_hesabi_sil:
+        kullanici_sil(eski)        # dersler artık yeni kullanıcıda olduğundan silinmez
+    return n, ""
+
+
 # ---------- kişiye özel durum, engel ve favoriler ----------
 def kd_ata(user_id, item_id, durum):
     """durum: 'favori' | 'okundu' | 'yeni' ('yeni' kaydı siler)."""

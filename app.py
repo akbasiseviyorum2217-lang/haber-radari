@@ -1518,6 +1518,42 @@ def sekme_kaynak():
         st.rerun()
 
     st.divider()
+    st.subheader("Türkçe kurum sitelerini yapay zekâ önerisiyle ekle")
+    st.caption("Yapay zekâ dersinize uygun bakanlık, komutanlık, birlik, vakıf ve araştırma merkezi sitelerini önerir. "
+               "Her adres gerçekten açılıp doğrulanır; yalnızca okunabilenler eklenir, okunamayanlar nedenleriyle listelenir. "
+               "Yapay zekâ adres uydurabileceği için doğrulama şarttır.")
+    ky = st.checkbox("Yalnızca ders anahtar kelimelerine uyan haberleri al", value=True, key="oner_filtre",
+                     help="Kapalıysa sitelerin bütün haberleri gelir; puanlama ilgisizleri eler ama daha çok puanlama yapılır.")
+    if st.button("Yapay zekâ ile Türkçe kurum sitesi öner ve doğrulayarak ekle"):
+        f = KONU_CFG["form"]
+        sozc = list(f.get("anahtar", []))[:8] if ky else []
+        with st.spinner("Siteler öneriliyor ve tek tek açılıyor (bir dakika sürebilir)..."):
+            try:
+                import kaynak_oneri
+                sonuclar = kaynak_oneri.dogrula(kaynak_oneri.oner(f), sozc)
+            except Exception as e:
+                sonuclar = None
+                mesaj("error", f"Öneri alınamadı: {str(e)[:150]}")
+        if sonuclar is not None:
+            eklendi, var, olmadi = [], [], []
+            for r in sonuclar:
+                if r["tamam"]:
+                    ekstra = json.dumps({"filtre": sozc}, ensure_ascii=False)
+                    (eklendi if db.kaynak_ekle(r["ad"], r["sonuc"]["adres"], "site", KONU, ekstra) else var).append(r)
+                else:
+                    olmadi.append(r)
+            if eklendi:
+                mesaj("success", f"{len(eklendi)} site doğrulanıp eklendi: " + ", ".join(r["ad"] for r in eklendi))
+            if var:
+                mesaj("info", "Zaten listede: " + ", ".join(r["ad"] for r in var))
+            if olmadi:
+                mesaj("warning", "Okunamayan siteler (eklenmedi): " + " · ".join(
+                    f"{r['ad']} ({r['hata'][:70]})" for r in olmadi))
+            if not (eklendi or var or olmadi):
+                mesaj("warning", "Yapay zekâ site önermedi.")
+        st.rerun()
+
+    st.divider()
     st.subheader("Kaynak ekle")
     with st.form("kaynak_ekle", clear_on_submit=True):
         turler = ["Google Haberler araması", "Kurum sitesi (doğrudan)", "YouTube kanalı", "RSS adresi"] + (["X hesabı", "X araması"] if YONETICI else [])
@@ -1747,6 +1783,31 @@ def sekme_ayar():
         if k["id"] != UID:
             c[2].button("🗑", key=f"ku{k['id']}", on_click=db.kullanici_sil, args=(k["id"],),
                         help="Kullanıcıyı, dersleri dahil tüm verilerini siler")
+    kullanicilar = db.kullanicilari_getir()
+    with st.expander("Dersleri ve verileri başka kullanıcıya devret"):
+        st.caption("Kurumdan ayrılan kişinin derslerini (kaynak ve ayarlarıyla), favori/okundu işaretlerini, engelli "
+                   "kaynaklarını ve video favorilerini yeni kişiye geçirir. Yeni kişide zaten olan kayıtlar korunur. "
+                   "Telegram ve e-posta bildirim ayarları kişiye özel olduğu için geçmez; yeni kişi kendi Profilim "
+                   "sayfasından kendisi girer. Önce yeni kişi kayıt olmalı.")
+        if len(kullanicilar) < 2:
+            st.info("Devir için en az iki kullanıcı gerekir.")
+        else:
+            ad_id = {f"{k['ad']} ({dersler.ders_sayisi(k['id'])} ders)": k["id"] for k in kullanicilar}
+            with st.form("devir"):
+                kimden = st.selectbox("Kimden (ayrılan kişi)", list(ad_id))
+                kime = st.selectbox("Kime (yeni kişi)", list(ad_id), index=1)
+                sil = st.checkbox("Devirden sonra eski hesabı sil")
+                emin = st.checkbox("Eminim, bu işlem geri alınamaz")
+                git = st.form_submit_button("Devret", type="primary")
+            if git:
+                if not emin:
+                    st.error("Devretmek için 'Eminim' kutusunu işaretleyin.")
+                else:
+                    n, hata = db.kullanici_devret(ad_id[kimden], ad_id[kime], sil)
+                    if hata:
+                        st.error(hata)
+                    else:
+                        st.success(f"{n} ders ve kişisel kayıtlar devredildi" + (" , eski hesap silindi." if sil else "."))
     st.caption("Kayıtları sınırlamak için .env dosyasına KAYIT_KODU=bir-kod ekleyin. Kodu bilmeyenler hesap açamaz.")
 
 
