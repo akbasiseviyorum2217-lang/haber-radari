@@ -80,7 +80,7 @@ def eposta_gonder(alici, konu, duz, html_metin):
     if not (adres and sifre):
         return False, "GMAIL_ADRES ve GMAIL_SIFRE tanımlı değil."
     ileti = MIMEMultipart("alternative")
-    ileti["Subject"], ileti["From"], ileti["To"] = konu, f"Haber Radarı <{adres}>", alici
+    ileti["Subject"], ileti["From"], ileti["To"] = konu, f"Ders İçerik Takip Uygulaması <{adres}>", alici
     ileti.attach(MIMEText(duz, "plain", "utf-8"))
     ileti.attach(MIMEText(html_metin, "html", "utf-8"))
     try:
@@ -138,7 +138,7 @@ def bildir(min_puan=8, azami=10, sahip_id=None, chat=None, eposta=None):
             time.sleep(0.5)
     if eposta:
         duz, htm = _eposta_govdesi(satirlar)
-        konu_satiri = f"Haber Radarı: {len(satirlar)} önemli haber"
+        konu_satiri = f"Ders İçerik Takip Uygulaması: {len(satirlar)} önemli haber"
         ok, mesaj = eposta_gonder(eposta, konu_satiri, duz, htm)
         if ok:
             basarili.update(r[0] for r in satirlar)

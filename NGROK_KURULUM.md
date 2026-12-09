@@ -17,7 +17,7 @@ ilk açılışta bir uyarı sayfası (aşağıya bakın). Güncel koşullar içi
 1. `baslat.bat` ile paneli başlatın.
 2. `ngrok_ac.bat` dosyasına çift tıklayın. Pencere açık kalmalı.
 3. Telefondan sabit adresi açın. İlk girişte ngrok bir uyarı sayfası gösterir: **Visit Site** düğmesine basın
-   (7 günde bir tekrar çıkar). Sonra Haber Radarı açılır.
+   (7 günde bir tekrar çıkar). Sonra Ders İçerik Takip Uygulaması açılır.
 
 ## 3. Telefona uygulama olarak ekleyin
 - **iPhone:** Safari ile adresi açın → Paylaş → **Ana Ekrana Ekle**.

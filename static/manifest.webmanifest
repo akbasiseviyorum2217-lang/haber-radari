@@ -1,6 +1,6 @@
 {
- "name": "Haber Radarı",
- "short_name": "Haber Radarı",
+ "name": "Ders İçerik Takip Uygulaması",
+ "short_name": "Ders Takip",
  "description": "Mevzuat, haber ve video takip paneli",
  "start_url": "/",
  "scope": "/",

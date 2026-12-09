@@ -30,7 +30,7 @@ import metin_cek
 from collector import collect
 from sources import google_news, youtube_rss_bul
 
-st.set_page_config(page_title="Haber Radarı", page_icon="📡", layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(page_title="Ders İçerik Takip Uygulaması", page_icon="📡", layout="wide", initial_sidebar_state="collapsed")
 db.init_db()
 zamanlayici.baslat()      # otomatik tarama iş parçacığı (bir kez başlar; ayarlar Ayarlar sekmesinden)
 
@@ -188,7 +188,7 @@ def giris_ekrani():
     st.markdown("<div style='height:5vh'></div>", unsafe_allow_html=True)
     _, orta, _ = st.columns([1, 1.5, 1])
     with orta:
-        st.markdown("## 📡 Haber Radarı")
+        st.markdown("## 📡 Ders İçerik Takip Uygulaması")
         st.caption("Kendi dersinizi tanımlayın; mevzuat, haber ve videoları tek yerde, önem sırasına göre izleyin.")
         kayit_kodu = os.getenv("KAYIT_KODU", "")
         ilk_kurulum = not db.kullanicilari_getir()
@@ -1307,13 +1307,13 @@ def sekme_profil():
         _t = st.columns(2)
         if _tg_var and _t[0].button("Telegram test mesajı", key="tg_profil_test",
                                     disabled=not notifier.chat_gecerli_mi(_chat0)):
-            ok, m = notifier.gonder("🐟 Haber Radarı test mesajı: bildirimler çalışıyor.", chat=_chat0)
+            ok, m = notifier.gonder("🐟 Ders İçerik Takip Uygulaması test mesajı: bildirimler çalışıyor.", chat=_chat0)
             (st.success if ok else st.error)(m)
         if _ep_var and _t[1].button("E-posta test mesajı", key="ep_profil_test",
                                     disabled=not notifier.eposta_gecerli_mi(_ep0)):
-            ok, m = notifier.eposta_gonder(_ep0, "Haber Radarı test e-postası",
-                                           "Haber Radarı test e-postası: bildirimler çalışıyor.",
-                                           "<p>Haber Radarı test e-postası: bildirimler çalışıyor.</p>")
+            ok, m = notifier.eposta_gonder(_ep0, "Ders İçerik Takip Uygulaması test e-postası",
+                                           "Ders İçerik Takip Uygulaması test e-postası: bildirimler çalışıyor.",
+                                           "<p>Ders İçerik Takip Uygulaması test e-postası: bildirimler çalışıyor.</p>")
             (st.success if ok else st.error)(m)
         st.caption("Test düğmeleri için önce adresinizi/numaranızı kaydedin. E-posta spam klasörüne düşerse "
                    "\"spam değil\" olarak işaretleyin.")
@@ -1701,7 +1701,7 @@ def sekme_ayar():
         st.write("🟢 Tanımlı" if notifier.yapilandirildi() else
                  "⚪ Tanımlı değil. `.env` dosyasına TELEGRAM_TOKEN ve TELEGRAM_CHAT_ID ekleyin.")
         if st.button("Test mesajı gönder", disabled=not notifier.yapilandirildi()):
-            ok, m = notifier.gonder("🐟 Haber Radarı test mesajı: bağlantı çalışıyor.")
+            ok, m = notifier.gonder("🐟 Ders İçerik Takip Uygulaması test mesajı: bağlantı çalışıyor.")
             (st.success if ok else st.error)(m)
 
     st.write(("🟢 YouTube anahtarı tanımlı" if videolar.anahtar_var() else

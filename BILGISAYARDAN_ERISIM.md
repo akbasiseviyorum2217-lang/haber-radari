@@ -1,6 +1,6 @@
 # Bilgisayarınızdan telefona açma (ücretsiz, Tailscale Funnel)
 
-Haber Radarı bilgisayarınızda çalışmaya devam eder; Tailscale ona herkese açık, HTTPS'li sabit bir adres verir
+Ders İçerik Takip Uygulaması bilgisayarınızda çalışmaya devam eder; Tailscale ona herkese açık, HTTPS'li sabit bir adres verir
 (`bilgisayar-adi.xxxx.ts.net`). Telefonda bu adres açılır ve ana ekrana uygulama olarak eklenir.
 
 **Şart:** Bilgisayar açık, internete bağlı ve uykuda olmamalı (ekran kapanabilir). Kapalıyken erişim olmaz.
@@ -17,7 +17,7 @@ Komut satırını (cmd) **Yönetici olarak** açıp:
 
 Dizüstüyse kapağı kapatınca ne olacağını da Denetim Masası → Güç Seçenekleri'nden "Hiçbir şey yapma" yapın.
 
-## 3. Haber Radarı'nı başlatın ve internete açın
+## 3. Ders İçerik Takip Uygulaması'nı başlatın ve internete açın
 1. `baslat.bat` ile paneli başlatın.
 2. `internete_ac.bat` dosyasına **sağ tık → Yönetici olarak çalıştır**. İlk seferde tarayıcıda Tailscale, Funnel'ı
    onaylamanızı ister: onaylayın. Ekranda `https://....ts.net` adresi çıkar; bu sizin adresinizdir.

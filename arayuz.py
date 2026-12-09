@@ -139,7 +139,7 @@ h1,h2,h3,[data-testid="stHeading"] h1,[data-testid="stHeading"] h2,[data-testid=
 .ustc b{font-weight:600}
 .logo{display:flex;align-items:center;gap:12px}
 .logo i{width:46px;height:46px;flex:none;background:center/contain no-repeat}
-.logo .ad{font-family:var(--bf);font-size:1.55rem;font-weight:700;color:var(--lacivert);line-height:1.05}
+.logo .ad{font-family:var(--bf);font-size:1.15rem;font-weight:700;color:var(--lacivert);line-height:1.15}
 .logo .alt{font-size:.78rem;color:var(--mavi-gri);margin-top:3px}
 .bilgi{display:flex;align-items:center;gap:12px;padding-left:18px;border-left:1px solid #E1E8ED}
 .bilgi .ic{width:42px;height:42px;border:2px solid var(--acik);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex:none}
@@ -217,7 +217,7 @@ def logo_blogu(alt="", cfg=None):
     r = (cfg or {}).get("renkler") or {}
     uri = logo_uri(r.get("koyu", "#0B2535"), r.get("ana", "#0E8EA0"), r.get("vurgu", "#12B5C7")) if r else LOGO_URI
     return (f"<div class='logo'><i style=\"background-image:url('{uri}')\"></i>"
-            f"<div><div class='ad'>Haber Radarı</div><div class='alt'>{H(alt)}</div></div></div>")
+            f"<div><div class='ad'>Ders İçerik Takip Uygulaması</div><div class='alt'>{H(alt)}</div></div></div>")
 
 
 def bilgi(ikon, etiket, deger):

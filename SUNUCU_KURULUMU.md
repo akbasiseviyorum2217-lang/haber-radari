@@ -1,4 +1,4 @@
-# Haber Radarı'nı sunucuya kurma (telefondan 7/24 erişim)
+# Ders İçerik Takip Uygulaması'nı sunucuya kurma (telefondan 7/24 erişim)
 
 Uygulama bilgisayarınızda değil, internetteki küçük bir sunucuda çalışır. Telefonlar adresi açar, ana ekrana ekler.
 Bilgisayarınızın açık olması gerekmez.

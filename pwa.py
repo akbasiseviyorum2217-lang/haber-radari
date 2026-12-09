@@ -27,7 +27,7 @@ _BETIK = """<script>
    ekle('link',{rel:'apple-touch-icon',href:'/app/static/apple-touch-icon.png'},'rel');
    ekle('meta',{name:'apple-mobile-web-app-capable',content:'yes'},'name');
    ekle('meta',{name:'mobile-web-app-capable',content:'yes'},'name');
-   ekle('meta',{name:'apple-mobile-web-app-title',content:'Haber Radarı'},'name');
+   ekle('meta',{name:'apple-mobile-web-app-title',content:'Ders Takip'},'name');
    ekle('meta',{name:'apple-mobile-web-app-status-bar-style',content:'black-translucent'},'name');
    ekle('meta',{name:'theme-color',content:'#0A2A3A'},'name');
  }catch(e){}
